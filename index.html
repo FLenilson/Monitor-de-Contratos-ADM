@@ -680,8 +680,9 @@ var CORE = (function () {
       var MESx = { JANEIRO: 1, FEVEREIRO: 2, MARCO: 3, ABRIL: 4, MAIO: 5, JUNHO: 6, JULHO: 7, AGOSTO: 8, SETEMBRO: 9, OUTUBRO: 10, NOVEMBRO: 11, DEZEMBRO: 12 }, mmx = 0, aax = 0;
       String(caminho || '').split(/[\\\/]/).slice(0, -1).forEach(function (x) { var n = norm(x); Object.keys(MESx).forEach(function (k) { if (new RegExp('(^| )' + k + '( |$)').test(n)) mmx = MESx[k]; }); var y = n.match(/(?:^| )(20\d{2})(?: |$)/); if (y) aax = +y[1]; });
       if (mmx) r.comp = (aax || +(r.venc || r.data || '').slice(0, 4) || new Date().getFullYear()) + '-' + pad(mmx);
-      var segs3 = String(caminho || '').split(/[\\\/]/).slice(0, -1), dfx = segs3.length ? segs3[segs3.length - 1].match(/^\s*(\d{1,2})[.\-_ ](\d{1,2})(?:[.\-_ ](\d{2,4}))?\s*$/) : null;
-      if (dfx && +dfx[1] <= 31 && +dfx[2] >= 1 && +dfx[2] <= 12) { var yx = dfx[3] ? (+dfx[3] < 100 ? 2000 + +dfx[3] : +dfx[3]) : (aax || +(r.venc || '').slice(0, 4) || new Date().getFullYear()); r.dataPasta = iso(yx, +dfx[2], +dfx[1]); }
+      var segs3 = String(caminho || '').split(/[\\\/]/).slice(0, -1), dfx = null;
+      for (var q3 = segs3.length - 1; q3 >= 0 && !dfx; q3--) { var m3 = segs3[q3].match(/^\s*(\d{1,2})[.\-_\/ ](\d{1,2})(?:[.\-_\/ ](\d{4}|\d{2}))?(?!\d)/) || segs3[q3].match(/^\s*(\d{2})(\d{2})(\d{4})\s*$/); if (m3 && +m3[1] >= 1 && +m3[1] <= 31 && +m3[2] >= 1 && +m3[2] <= 12) dfx = m3; }
+      if (dfx) { var yx = dfx[3] ? (+dfx[3] < 100 ? 2000 + +dfx[3] : +dfx[3]) : (aax || +(r.venc || '').slice(0, 4) || new Date().getFullYear()); r.dataPasta = iso(yx, +dfx[2], +dfx[1]); }
       else if (r.venc && !r.comp) r.comp = r.venc.slice(0, 7);
       r.data = r.dataPasta || toISO(dataArq) || r.venc || '';
       return r;
@@ -864,6 +865,8 @@ var CORE = (function () {
     l.arquivo = a.nome; l.arqUrl = a.url || ''; l.arqData = p.data || '';
     if (p.nf && (!l.nf || l.conciliado !== 'M')) l.nf = p.nf; if (p.valor != null) l.valor = p.valor; // valor e NF vêm do PDF vinculado
     if (l.lancado !== 'S') { l.lancado = 'S'; l.dtLanc = p.data || hoje; }
+    else if (p.dataPasta && l.dtLanc !== p.dataPasta) l.dtLanc = p.dataPasta; // data da pasta do SOLUS manda na data do lançamento
+    else if (!l.dtLanc && p.data) l.dtLanc = p.data;
     l.conciliado = 'S'; l.confirmar = conf ? 'S' : ''; l.semCobranca = '';
     l.atualizado = hoje;
     if (aprender && c && !docOk(c) && p.doc && cnpjValido(normDoc(p.doc))) c.doc = normDoc(p.doc); // corrige CNPJ em branco ou digitado errado pelo do PDF
@@ -1316,7 +1319,7 @@ var CORE = (function () {
     return { linhas: linhas, res: res, abc: abc, totAbc: totAbc, janelaAbc: c0, pc: pc, nMeses: Object.keys(meses).length };
   }
 
-  return { VERSAO: '2026.12.07g', chaveGrupo: chaveGrupo, statusLancX: statusLanc, analiseMes: analiseMes, analiseAno: analiseAno, analiseEstat: analiseEstat, canonCC: canonCC, interpretarCNPJ: interpretarCNPJ, CAMPOS: CAMPOS, CFG_PADRAO: CFG_PADRAO, norm: norm, dig: dig, toISO: toISO, dias: dias, somaDias: somaDias, compSoma: compSoma, fmtBR: fmtBR, fmtComp: fmtComp, numBR: numBR, moeda: moeda, fmtDoc: fmtDoc, cfgDe: cfgDe, separaFornecedor: separaFornecedor, statusLanc: statusLanc, statusVig: statusVig, parseArquivo: parseArquivo, listaCC: listaCC, conciliar: conciliar, conferirPDF: conferirPDF, cnpjValido: cnpjValido, coletarRegime: coletarRegime, alertas: alertas, montarEmails: montarEmails, estatisticas: estatisticas, indicadores: indicadores, executar: executar, avisoLeitura: avisoLeitura, ultimaLeitura: ultimaLeitura, aplicarEncerramentos: aplicarEncerramentos, migrar: migrar, idx: idx, esc: esc, iso: iso, pad: pad, dataNoMes: dataNoMes };
+  return { VERSAO: '2026.12.07h', chaveGrupo: chaveGrupo, statusLancX: statusLanc, analiseMes: analiseMes, analiseAno: analiseAno, analiseEstat: analiseEstat, canonCC: canonCC, interpretarCNPJ: interpretarCNPJ, CAMPOS: CAMPOS, CFG_PADRAO: CFG_PADRAO, norm: norm, dig: dig, toISO: toISO, dias: dias, somaDias: somaDias, compSoma: compSoma, fmtBR: fmtBR, fmtComp: fmtComp, numBR: numBR, moeda: moeda, fmtDoc: fmtDoc, cfgDe: cfgDe, separaFornecedor: separaFornecedor, statusLanc: statusLanc, statusVig: statusVig, parseArquivo: parseArquivo, listaCC: listaCC, conciliar: conciliar, conferirPDF: conferirPDF, cnpjValido: cnpjValido, coletarRegime: coletarRegime, alertas: alertas, montarEmails: montarEmails, estatisticas: estatisticas, indicadores: indicadores, executar: executar, avisoLeitura: avisoLeitura, ultimaLeitura: ultimaLeitura, aplicarEncerramentos: aplicarEncerramentos, migrar: migrar, idx: idx, esc: esc, iso: iso, pad: pad, dataNoMes: dataNoMes };
 })();
 
 </script>
@@ -1633,7 +1636,7 @@ function vLanc() {
    <td><div class="fn" data-hist="${c.id}" title="Abrir histórico do contrato">${esc(c.fornecedor)}</div><div class="sub">${c.ident ? `<span>${esc(c.ident)}</span>` : ''}${c.canal ? `<span class="chip">${esc(c.canal)}</span>` : ''}${c.forma ? `<span class="chip">${esc(c.forma)}</span>` : ''}</div></td>
    <td>${esc(c.cc)}<div class="sub">${esc(c.servico)}</div></td><td>${esc(c.resp)}</td>
    <td class="num">${diaBR(l.dtProg)}</td><td class="num">${diaBR(l.dtVenc)}${l.dtVenc.slice(0, 7) !== l.comp ? '<div class="sub">mês seg.</div>' : ''}</td>
-   <td><label class="tgl"><input type="checkbox" class="tg" data-f="lancado" ${l.lancado === 'S' ? 'checked' : ''} aria-label="Lançado">${l.dtLanc ? diaBR(l.dtLanc) : ''}</label></td>
+   <td><label class="tgl"><input type="checkbox" class="tg" data-f="lancado" ${l.lancado === 'S' ? 'checked' : ''} aria-label="Lançado">${l.dtLanc ? diaBR(l.dtLanc) : ''}${l.arquivo && l.dtLanc ? '<small class="hint" title="Data do lançamento conforme a pasta (ou data do arquivo) do SOLUS" style="display:block">pasta</small>' : ''}</label></td>
    <td><input class="in sm w-nf" data-f="nf" value="${esc(l.nf)}" aria-label="NF"></td>
    <td><input class="in sm w-v" data-f="valor" value="${l.valor === '' || l.valor == null ? '' : esc(String(l.valor).replace('.', ','))}" inputmode="decimal" aria-label="Valor"></td>
    <td>${(() => { const dv = C.conferirPDF(l, ci[l.contrato], CCS); return dv.length ? `<span class="chip" style="background:var(--warn-s);color:var(--warn)" title="${esc(dv.join('\n'))}">⚠ ${dv.length}</span> ` : ''; })()}${l.arquivo ? `${l.arqUrl ? `<a href="${/^https?:/i.test(l.arqUrl) ? esc(l.arqUrl) : '#'}" target="_blank" rel="noopener" title="${esc(l.arquivo)}">PDF</a>` : `<button class="btn sm" data-pdf="${esc(l.arquivo)}" title="Abrir ${esc(l.arquivo)}">PDF</button>`} <button class="btn ghost sm" data-act="desv" data-id="${l.id}" title="Desvincular">✕</button>` : `<button class="btn ghost sm" data-act="porque" data-id="${l.id}" title="Por que não achou o PDF?">?</button>`}</td>
@@ -1812,7 +1815,7 @@ function vConc() {
 function bindConc() {
   const t = $('#tst'); const up = () => { const p = C.parseArquivo(t.value, 'pasta/' + HOJE.split('-').reverse().join('.') + '/' + t.value, C.listaCC(DB)); $('#tstOut').innerHTML = [['CNPJ/CPF', p.doc ? C.fmtDoc(p.doc) : '—'], ['Fornecedor', p.fornecedor || '—'], ['NF', p.nf || '—'], ['Bruto', C.moeda(p.valor) || '—'], ['Líquido', C.moeda(p.liquido) || '—'], ['C. custo', p.cc || '—'], ['Vencimento', C.fmtBR(p.venc) || '—'], ['Forma', p.forma || '—'], ['Competência', C.fmtComp(p.comp) || '—']].map(([a, b]) => `<span><em>${a}</em>${esc(b)}</span>`).join(''); };
   t.addEventListener('input', up); up();
-  const lerFiles = fl => { const arr = [...fl].filter(f => /\.pdf$/i.test(f.name)).map(f => ({ nome: f.name, caminho: f.webkitRelativePath || f.name, data: '', url: '' })); if (!arr.length) return toast('Nenhum PDF na seleção', 1); conciliarArqs(arr); };
+  const lerFiles = fl => { const arr = [...fl].filter(f => /\.pdf$/i.test(f.name)).map(f => ({ nome: f.name, caminho: f.webkitRelativePath || f.name, data: f.lastModified ? (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date(f.lastModified)) : '', url: '' })); if (!arr.length) return toast('Nenhum PDF na seleção', 1); conciliarArqs(arr); };
   $('#dirIn').addEventListener('change', e => lerFiles(e.target.files)); $('#filIn').addEventListener('change', e => lerFiles(e.target.files));
   const vj = $('#verJa'); if (vj) vj.addEventListener('change', e => { CONC.verJa = e.target.checked; render(); });
   const vs = $('#verSem'); if (vs) vs.addEventListener('change', e => { CONC.verSem = e.target.checked; render(); });
