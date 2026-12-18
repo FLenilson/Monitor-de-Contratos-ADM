@@ -1327,7 +1327,7 @@ var CORE = (function () {
     return { linhas: linhas, res: res, abc: abc, totAbc: totAbc, janelaAbc: c0, pc: pc, nMeses: Object.keys(meses).length };
   }
 
-  return { VERSAO: '2026.12.18d', chaveGrupo: chaveGrupo, statusLancX: statusLanc, analiseMes: analiseMes, analiseAno: analiseAno, analiseEstat: analiseEstat, canonCC: canonCC, interpretarCNPJ: interpretarCNPJ, CAMPOS: CAMPOS, CFG_PADRAO: CFG_PADRAO, norm: norm, dig: dig, toISO: toISO, dias: dias, somaDias: somaDias, compSoma: compSoma, fmtBR: fmtBR, fmtComp: fmtComp, numBR: numBR, moeda: moeda, fmtDoc: fmtDoc, cfgDe: cfgDe, separaFornecedor: separaFornecedor, statusLanc: statusLanc, statusVig: statusVig, parseArquivo: parseArquivo, listaCC: listaCC, conciliar: conciliar, conferirPDF: conferirPDF, cnpjValido: cnpjValido, coletarRegime: coletarRegime, alertas: alertas, montarEmails: montarEmails, estatisticas: estatisticas, indicadores: indicadores, executar: executar, avisoLeitura: avisoLeitura, ultimaLeitura: ultimaLeitura, aplicarEncerramentos: aplicarEncerramentos, migrar: migrar, idx: idx, esc: esc, iso: iso, pad: pad, dataNoMes: dataNoMes };
+  return { VERSAO: '2026.12.18f', chaveGrupo: chaveGrupo, statusLancX: statusLanc, analiseMes: analiseMes, analiseAno: analiseAno, analiseEstat: analiseEstat, canonCC: canonCC, interpretarCNPJ: interpretarCNPJ, CAMPOS: CAMPOS, CFG_PADRAO: CFG_PADRAO, norm: norm, dig: dig, toISO: toISO, dias: dias, somaDias: somaDias, compSoma: compSoma, fmtBR: fmtBR, fmtComp: fmtComp, numBR: numBR, moeda: moeda, fmtDoc: fmtDoc, cfgDe: cfgDe, separaFornecedor: separaFornecedor, statusLanc: statusLanc, statusVig: statusVig, parseArquivo: parseArquivo, listaCC: listaCC, conciliar: conciliar, conferirPDF: conferirPDF, cnpjValido: cnpjValido, coletarRegime: coletarRegime, alertas: alertas, montarEmails: montarEmails, estatisticas: estatisticas, indicadores: indicadores, executar: executar, avisoLeitura: avisoLeitura, ultimaLeitura: ultimaLeitura, aplicarEncerramentos: aplicarEncerramentos, migrar: migrar, idx: idx, esc: esc, iso: iso, pad: pad, dataNoMes: dataNoMes };
 })();
 
 </script>
@@ -2685,6 +2685,9 @@ document.addEventListener('click', async e => {
   const bm = e.target.closest('[data-bm]'); if (bm) { const [c1, b1] = bm.dataset.bm.split('|'); abrirBarra(c1, b1); return; }
   const ind = e.target.closest('[data-ind]'); if (ind) { abrirInd(ind.dataset.ind); return; }
   const spk = e.target.closest('svg.spark'); if (spk) { const h0 = spk.closest('tr') && spk.closest('tr').querySelector('[data-hist]'); if (h0) { histContrato(h0.dataset.hist); return; } }
+  const pds = e.target.closest('[data-pdfs]'); if (pds) { const W0 = WM.list.find(x => x.el.contains(pds)), nm0 = pds.dataset.pdfs; if (!PDF_ROOT) { toast('Pasta não encontrada neste navegador. Use Conciliação › Ler pasta do SOLUS agora.', 1); return; } PDF_ROOT.requestPermission({ mode: 'read' }).then(pr => { if (pr === 'granted') { WM.close(W0); abrirPdf(nm0); } else toast('Sem permissão para ler a pasta do SOLUS.', 1); }).catch(er => toast('Não consegui pedir a permissão: ' + er.message, 1)); return; }
+  const pdm = e.target.closest('[data-pdfm]'); if (pdm) { escolherPdf(pdm.dataset.pdfm, WM.list.find(x => x.el.contains(pdm))); return; }
+  const pcp = e.target.closest('[data-copy]'); if (pcp) { try { navigator.clipboard.writeText(pcp.dataset.copy); toast('Nome do arquivo copiado. Cole na busca do Explorer.'); } catch (er) { toast('Não consegui copiar.', 1); } return; }
   const pdfb = e.target.closest('[data-pdf]'); if (pdfb) { e.preventDefault(); abrirPdf(pdfb.dataset.pdf, pdfb.dataset.pdfu).catch(er => toast('Erro ao abrir o PDF: ' + er.message, 1)); return; }
   const hh = e.target.closest('[data-hist]'); if (hh && hh.dataset.hist) { histContrato(hh.dataset.hist); return; }
   const lr = e.target.closest('tr[data-lid]'); if (lr && !e.target.closest('a,button,input,select,.cfb,.stl')) { abrirLanc(lr.dataset.lid); return; }
@@ -2818,22 +2821,21 @@ function pdfJanela(nome, url, src, W0) {
   W.ct.innerHTML = `<div class="row" style="padding:8px 12px;gap:8px;border-bottom:1px solid var(--line)"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Abrir em nova aba</a>${/^blob:/.test(url) ? `<a class="btn sm" href="${esc(url)}" download="${esc(nome)}">Baixar</a>` : ''}<span class="hint" style="word-break:break-all">${esc(nome)}</span></div><iframe src="${esc(src || url)}" title="${esc(nome)}" style="width:100%;height:72vh;border:0;background:#fff"></iframe><div class="hint" style="padding:6px 12px">Se o PDF não aparecer aqui, use “Abrir em nova aba”.</div>`;
 }
 async function abrirPdf(nome, url) {
-  const W = WM.open('PDF · ' + nome, true), st = (m, er) => { W.ct.innerHTML = `<div style="padding:18px 16px;font-size:14px;color:${er ? 'var(--crit)' : 'var(--ink)'}">${esc(m)}</div>`; if (er) toast(m, 1); }, falha = m => st(m, true);
+  const W = WM.open('PDF · ' + nome, true), st = (m, er) => { W.ct.innerHTML = `<div style="padding:18px 16px;font-size:14px;color:${er ? 'var(--crit)' : 'var(--ink)'}">${esc(m)}<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-pdfm="${esc(nome)}">Escolher o PDF manualmente</button><button class="btn sm" data-copy="${esc(nome)}">Copiar nome do arquivo</button></div><div class="hint" style="margin-top:6px">Se a busca automática demorar ou falhar, “Escolher o PDF manualmente” abre a janela do Windows já na pasta do SOLUS: selecione o arquivo e ele aparece aqui.</div></div>`; if (er) toast(m, 1); }, falha = m => st(m, true);
   st('Abrindo o PDF…');
   if (/^https?:/i.test(url || '')) { const m = /drive\.google\.com\/file\/d\/([^\/?#]+)/.exec(url); pdfJanela(nome, url, m ? 'https://drive.google.com/file/d/' + m[1] + '/preview' : url, W); return; }
     try {
     const al0 = C.norm(nome); let hf = PDF_CACHE[al0] || null; if (!hf) { const mp = await Promise.race([IDB.get('pdfh'), new Promise(r => setTimeout(() => r(null), 3000))]); hf = mp && mp[al0] || null; }
-    if (hf) { st('Atalho do PDF encontrado, pedindo acesso ao arquivo…'); try { let pm = await hf.queryPermission({ mode: 'read' }); if (pm !== 'granted') pm = await hf.requestPermission({ mode: 'read' }); if (pm === 'granted') { const f0 = await hf.getFile(), u0 = URL.createObjectURL(new Blob([f0], { type: 'application/pdf' })); pdfJanela(nome, u0, null, W); setTimeout(() => URL.revokeObjectURL(u0), 1800000); return; } } catch (e) { delete PDF_CACHE[al0]; } }
+    if (hf) { st('Atalho do PDF encontrado, pedindo acesso ao arquivo…'); try { let pm = await hf.queryPermission({ mode: 'read' }); if (pm === 'granted') { const f0 = await hf.getFile(), u0 = URL.createObjectURL(new Blob([f0], { type: 'application/pdf' })); pdfJanela(nome, u0, null, W); setTimeout(() => URL.revokeObjectURL(u0), 1800000); return; } } catch (e) { delete PDF_CACHE[al0]; } }
     st('1/4 · Buscando a pasta do SOLUS guardada neste navegador…');
     if (!window.showDirectoryPicker) return falha('Este navegador não abre arquivos da pasta. Use o Chrome ou o Edge, abrindo o painel pelo site (não pelo link do Google).');
-    const h = await Promise.race([IDB.get('pastaSolus'), new Promise(r => setTimeout(() => r('timeout'), 4000))]);
+    const h = PDF_ROOT = await Promise.race([IDB.get('pastaSolus'), new Promise(r => setTimeout(() => r('timeout'), 4000))]);
     if (h === 'timeout') return falha('O navegador não respondeu ao buscar a pasta guardada. Em Conciliação, clique em “Ler pasta do SOLUS agora” e escolha a pasta de novo.');
     if (!h) return falha('A pasta do SOLUS ainda não foi escolhida neste navegador. Vá em Conciliação › Ler pasta do SOLUS e escolha a pasta uma vez.');
     st('2/4 · Verificando a permissão da pasta “' + h.name + '”… se o navegador perguntar (barra no topo), clique em Permitir.');
     let perm = await Promise.race([h.queryPermission({ mode: 'read' }), new Promise(r => setTimeout(() => r('timeout'), 8000))]);
     if (perm === 'timeout') return falha('O navegador não respondeu sobre a permissão da pasta (unidade S: desconectada ou lenta?). Abra a unidade S: no Explorer e tente de novo.');
-    if (perm !== 'granted') { st('2/4 · O navegador vai pedir permissão para ler a pasta “' + h.name + '” — clique em Permitir na barra do topo.'); perm = await Promise.race([h.requestPermission({ mode: 'read' }), new Promise(r => setTimeout(() => r('timeout'), 30000))]); }
-    if (perm === 'timeout') return falha('Sem resposta do pedido de permissão. Clique em Conciliação › Ler pasta do SOLUS agora, permita o acesso, e depois abra o PDF.');
+    if (perm !== 'granted') { W.ct.innerHTML = `<div style="padding:18px 16px;font-size:14px">O navegador precisa da sua autorização para procurar o PDF na pasta “${esc(h.name)}”.<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-pdfs="${esc(nome)}">Procurar na pasta</button><button class="btn sm" data-pdfm="${esc(nome)}">Escolher o PDF manualmente</button></div><div class="hint" style="margin-top:6px">Clique em “Procurar na pasta” e, quando o navegador perguntar, escolha <b>Permitir</b>.</div></div>`; return; }
     if (perm !== 'granted') return falha('Sem permissão para ler a pasta do SOLUS.');
     st('3/4 · Lendo a pasta “' + h.name + '”…');
     const alvo = C.norm(nome); let ach = null, nd = 0, nf = 0;
@@ -2854,7 +2856,18 @@ async function abrirPdf(nome, url) {
     setTimeout(() => URL.revokeObjectURL(url), 1800000);
   } catch (e) { falha('Não consegui abrir o PDF: ' + (e && e.message || e) + '. Se o erro persistir, me envie este texto.'); }
 }
-const PDF_CACHE = {};
+const PDF_CACHE = {}; let PDF_ROOT = null;
+async function escolherPdf(nome, W) { // plano B: o usuário aponta o arquivo; o painel guarda o atalho para a próxima vez
+  if (!window.showOpenFilePicker) return toast('Este navegador não permite escolher o arquivo. Use o Edge ou o Chrome.', 1);
+  try {
+    if (!PDF_ROOT) PDF_ROOT = await Promise.race([IDB.get('pastaSolus'), new Promise(r => setTimeout(() => r(null), 1500))]);
+    const op = { types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }; if (PDF_ROOT) op.startIn = PDF_ROOT;
+    let fh; try { [fh] = await window.showOpenFilePicker(op); } catch (e) { if (e && e.name === 'AbortError') return; delete op.startIn; [fh] = await window.showOpenFilePicker(op); }
+    const f = await fh.getFile(), u = URL.createObjectURL(new Blob([f], { type: 'application/pdf' }));
+    PDF_CACHE[C.norm(nome)] = fh; IDB.set('pdfh', Object.assign({}, (await IDB.get('pdfh')) || {}, PDF_CACHE));
+    pdfJanela(f.name || nome, u, null, W); setTimeout(() => URL.revokeObjectURL(u), 1800000);
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Não consegui abrir o arquivo: ' + (e && e.message || e), 1); }
+}
 function abrirBarra(c, b) { const ci = CI(); drillLanc(C.fmtComp(c) + ' · lançamentos por ' + ({ comp: 'competência', venc: 'vencimento', lanc: 'data do lançamento' }[b] || 'competência'), DB.lancamentos.filter(l => ci[l.contrato] && perKey(l, b) === c)); }
 function abrirInd(k) {
   const comps = [0, -1, -2].map(n => C.compSoma(COMP, n)), ci = CI(), dd = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
