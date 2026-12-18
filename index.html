@@ -1327,7 +1327,7 @@ var CORE = (function () {
     return { linhas: linhas, res: res, abc: abc, totAbc: totAbc, janelaAbc: c0, pc: pc, nMeses: Object.keys(meses).length };
   }
 
-  return { VERSAO: '2026.12.15a', chaveGrupo: chaveGrupo, statusLancX: statusLanc, analiseMes: analiseMes, analiseAno: analiseAno, analiseEstat: analiseEstat, canonCC: canonCC, interpretarCNPJ: interpretarCNPJ, CAMPOS: CAMPOS, CFG_PADRAO: CFG_PADRAO, norm: norm, dig: dig, toISO: toISO, dias: dias, somaDias: somaDias, compSoma: compSoma, fmtBR: fmtBR, fmtComp: fmtComp, numBR: numBR, moeda: moeda, fmtDoc: fmtDoc, cfgDe: cfgDe, separaFornecedor: separaFornecedor, statusLanc: statusLanc, statusVig: statusVig, parseArquivo: parseArquivo, listaCC: listaCC, conciliar: conciliar, conferirPDF: conferirPDF, cnpjValido: cnpjValido, coletarRegime: coletarRegime, alertas: alertas, montarEmails: montarEmails, estatisticas: estatisticas, indicadores: indicadores, executar: executar, avisoLeitura: avisoLeitura, ultimaLeitura: ultimaLeitura, aplicarEncerramentos: aplicarEncerramentos, migrar: migrar, idx: idx, esc: esc, iso: iso, pad: pad, dataNoMes: dataNoMes };
+  return { VERSAO: '2026.12.18a', chaveGrupo: chaveGrupo, statusLancX: statusLanc, analiseMes: analiseMes, analiseAno: analiseAno, analiseEstat: analiseEstat, canonCC: canonCC, interpretarCNPJ: interpretarCNPJ, CAMPOS: CAMPOS, CFG_PADRAO: CFG_PADRAO, norm: norm, dig: dig, toISO: toISO, dias: dias, somaDias: somaDias, compSoma: compSoma, fmtBR: fmtBR, fmtComp: fmtComp, numBR: numBR, moeda: moeda, fmtDoc: fmtDoc, cfgDe: cfgDe, separaFornecedor: separaFornecedor, statusLanc: statusLanc, statusVig: statusVig, parseArquivo: parseArquivo, listaCC: listaCC, conciliar: conciliar, conferirPDF: conferirPDF, cnpjValido: cnpjValido, coletarRegime: coletarRegime, alertas: alertas, montarEmails: montarEmails, estatisticas: estatisticas, indicadores: indicadores, executar: executar, avisoLeitura: avisoLeitura, ultimaLeitura: ultimaLeitura, aplicarEncerramentos: aplicarEncerramentos, migrar: migrar, idx: idx, esc: esc, iso: iso, pad: pad, dataNoMes: dataNoMes };
 })();
 
 </script>
@@ -2685,7 +2685,7 @@ document.addEventListener('click', async e => {
   const bm = e.target.closest('[data-bm]'); if (bm) { const [c1, b1] = bm.dataset.bm.split('|'); abrirBarra(c1, b1); return; }
   const ind = e.target.closest('[data-ind]'); if (ind) { abrirInd(ind.dataset.ind); return; }
   const spk = e.target.closest('svg.spark'); if (spk) { const h0 = spk.closest('tr') && spk.closest('tr').querySelector('[data-hist]'); if (h0) { histContrato(h0.dataset.hist); return; } }
-  const pdfb = e.target.closest('[data-pdf]'); if (pdfb) { e.preventDefault(); abrirPdf(pdfb.dataset.pdf, pdfb.dataset.pdfu); return; }
+  const pdfb = e.target.closest('[data-pdf]'); if (pdfb) { e.preventDefault(); abrirPdf(pdfb.dataset.pdf, pdfb.dataset.pdfu).catch(er => toast('Erro ao abrir o PDF: ' + er.message, 1)); return; }
   const hh = e.target.closest('[data-hist]'); if (hh && hh.dataset.hist) { histContrato(hh.dataset.hist); return; }
   const lr = e.target.closest('tr[data-lid]'); if (lr && !e.target.closest('a,button,input,select,.cfb,.stl')) { abrirLanc(lr.dataset.lid); return; }
   const dd = e.target.closest('[data-dr]'); if (dd) { abrirAno(dd.dataset.dr); return; }
@@ -2820,20 +2820,32 @@ function pdfJanela(nome, url, src) {
 async function abrirPdf(nome, url) {
   const falha = m => toast(m, 1);
   if (/^https?:/i.test(url || '')) { const m = /drive\.google\.com\/file\/d\/([^\/?#]+)/.exec(url); pdfJanela(nome, url, m ? 'https://drive.google.com/file/d/' + m[1] + '/preview' : url); return; }
+  toast('Abrindo o PDF… procurando na pasta do SOLUS');
   try {
-    if (!window.showDirectoryPicker) return falha('Este navegador não abre arquivos da pasta. Use o Chrome ou o Edge.');
-    const h = await IDB.get('pastaSolus'); if (!h) return falha('A pasta do SOLUS ainda não foi escolhida neste navegador. Vá em Conciliação › Ler pasta do SOLUS e escolha a pasta uma vez.');
+    if (!window.showDirectoryPicker) return falha('Este navegador não abre arquivos da pasta. Use o Chrome ou o Edge, abrindo o painel pelo site (não pelo link do Google).');
+    const h = await Promise.race([IDB.get('pastaSolus'), new Promise(r => setTimeout(() => r('timeout'), 4000))]);
+    if (h === 'timeout') return falha('O navegador não respondeu ao buscar a pasta guardada. Em Conciliação, clique em “Ler pasta do SOLUS agora” e escolha a pasta de novo.');
+    if (!h) return falha('A pasta do SOLUS ainda não foi escolhida neste navegador. Vá em Conciliação › Ler pasta do SOLUS e escolha a pasta uma vez.');
     let perm = await h.queryPermission({ mode: 'read' }); if (perm !== 'granted') perm = await h.requestPermission({ mode: 'read' });
     if (perm !== 'granted') return falha('Sem permissão para ler a pasta do SOLUS.');
-    const alvo = C.norm(nome); let ach = null;
-    async function walk(d, n) { for await (const [nm, x] of d.entries()) { if (ach) return; if (x.kind === 'file') { if (C.norm(nm) === alvo) { ach = x; return; } } else if (n < 5) await walk(x, n + 1); } }
-    await walk(h, 0);
-    if (!ach) return falha('Não achei "' + nome + '" na pasta ' + h.name + '. Confira se a unidade S: está conectada.');
+    const alvo = C.norm(nome), t0 = Date.now(); let ach = PDF_CACHE[alvo] || null, nd = 0;
+    const mesesPri = [0, -1, -2].map(n => MESES_P[+C.compSoma(HOJE.slice(0, 7), n).slice(5) - 1]);
+    const pri = x => { const u = C.norm(x); return mesesPri.findIndex(m => (' ' + u + ' ').includes(' ' + m + ' ')); };
+    async function walk(d, n) { // pastas dos meses mais recentes primeiro; pára no primeiro achado
+      const dirs = [], files = []; for await (const [nm, x] of d.entries()) { if (ach) return; if (x.kind === 'file') files.push([nm, x]); else dirs.push([nm, x]); }
+      for (const [nm, x] of files) if (C.norm(nm) === alvo) { ach = x; return; }
+      dirs.sort((p, q) => { const a1 = pri(p[0]), b1 = pri(q[0]); return (a1 < 0 ? 9 : a1) - (b1 < 0 ? 9 : b1); });
+      for (const [nm, x] of dirs) { if (ach) return; if (n < 5 && !/RELAT[OÓ]RIO/i.test(nm)) { nd++; if (nd % 8 === 0) toast('Procurando o PDF… ' + nd + ' pastas verificadas'); await walk(x, n + 1); } }
+    }
+    if (!ach) await walk(h, 0);
+    if (!ach) return falha('Não achei "' + nome + '" na pasta ' + h.name + ' (' + nd + ' pastas verificadas). Confira se a unidade S: está conectada.');
+    PDF_CACHE[alvo] = ach;
     const f = await ach.getFile(), url = URL.createObjectURL(new Blob([f], { type: 'application/pdf' }));
     pdfJanela(nome, url);
     setTimeout(() => URL.revokeObjectURL(url), 1800000);
   } catch (e) { falha('Não consegui abrir o PDF: ' + e.message); }
 }
+const PDF_CACHE = {};
 function abrirBarra(c, b) { const ci = CI(); drillLanc(C.fmtComp(c) + ' · lançamentos por ' + ({ comp: 'competência', venc: 'vencimento', lanc: 'data do lançamento' }[b] || 'competência'), DB.lancamentos.filter(l => ci[l.contrato] && perKey(l, b) === c)); }
 function abrirInd(k) {
   const comps = [0, -1, -2].map(n => C.compSoma(COMP, n)), ci = CI(), dd = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
